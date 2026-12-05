@@ -1,0 +1,242 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#111318">
+  <meta name="description" content="Listen to songs shared publicly by Aura Tune listeners, with cover art and synced lyrics.">
+  <title>Public library · Aura Tune</title>
+  <link rel="icon" href="assets/aura-tune-icon.jpg">
+  <style>
+    :root { color-scheme: dark; --bg:#111318; --panel:rgba(255,255,255,.075); --line:rgba(255,255,255,.13); --text:#f6f6fa; --muted:#a7aab8; --mint:#83e9dc; }
+    * { box-sizing:border-box; }
+    body { margin:0; min-height:100vh; color:var(--text); background:radial-gradient(ellipse at 82% 3%,rgba(96,80,150,.24),transparent 35%),radial-gradient(ellipse at 12% 80%,rgba(36,138,132,.15),transparent 35%),var(--bg); font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; }
+    a { color:inherit; text-decoration:none; }
+    .wrap { width:min(1120px,calc(100% - 36px)); margin:auto; }
+    header { height:78px; display:flex; align-items:center; justify-content:space-between; border-bottom:1px solid rgba(255,255,255,.08); }
+    .brand { display:flex; align-items:center; gap:11px; font-size:18px; font-weight:750; letter-spacing:-.03em; }
+    .brand img { width:38px; height:38px; object-fit:cover; border-radius:12px; }
+    .back { color:var(--muted); padding:10px 13px; border:1px solid var(--line); border-radius:999px; }
+    main { padding:42px 0 80px; }
+    .eyebrow { color:var(--mint); text-transform:uppercase; letter-spacing:.14em; font-size:11px; font-weight:700; }
+    h1 { margin:8px 0 5px; font-size:clamp(32px,5vw,52px); line-height:1.08; letter-spacing:-.05em; }
+    .sub { margin:0; color:var(--muted); }
+    .layout { display:grid; grid-template-columns:minmax(0,1.05fr) minmax(300px,.95fr); gap:18px; margin-top:28px; align-items:start; }
+    .panel { border:1px solid var(--line); background:var(--panel); backdrop-filter:blur(28px); -webkit-backdrop-filter:blur(28px); border-radius:24px; box-shadow:0 18px 60px rgba(0,0,0,.22); }
+    .list { padding:15px; }
+    .list-head { display:flex; justify-content:space-between; align-items:center; gap:12px; padding:5px 4px 13px; }
+    .list-head h2,.player h2,.lyrics-head { margin:0; font-size:16px; }
+    .count { color:var(--muted); font-size:12px; }
+    .tracks { display:grid; gap:7px; }
+    .track { display:flex; width:100%; align-items:center; gap:12px; padding:9px; text-align:left; color:inherit; border:1px solid transparent; border-radius:16px; background:rgba(0,0,0,.13); cursor:pointer; transition:background .18s,border-color .18s,transform .18s; }
+    .track:hover { background:rgba(255,255,255,.09); transform:translateY(-1px); }
+    .track[aria-current="true"] { border-color:rgba(131,233,220,.42); background:rgba(131,233,220,.11); }
+    .track img,.placeholder { width:54px; height:54px; object-fit:cover; border-radius:12px; background:linear-gradient(135deg,#31404f,#3c294f); flex:none; }
+    .placeholder { display:grid; place-items:center; color:var(--mint); font-size:22px; }
+    .track-copy { min-width:0; flex:1; }
+    .track-title,.track-artist { display:block; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
+    .track-title { font-weight:650; }
+    .track-artist { color:var(--muted); font-size:12px; }
+    .track-time { color:var(--muted); font-size:11px; white-space:nowrap; }
+    .more { display:block; width:100%; margin-top:12px; padding:11px; border:1px solid var(--line); border-radius:13px; color:var(--mint); background:transparent; cursor:pointer; }
+    .player { padding:19px; position:sticky; top:18px; }
+    .cover { display:block; width:min(100%,400px); aspect-ratio:1; margin:0 auto 20px; object-fit:cover; border-radius:20px; background:linear-gradient(135deg,#31404f,#3c294f); box-shadow:0 16px 45px rgba(0,0,0,.32); }
+    .player h2 { font-size:22px; line-height:1.2; letter-spacing:-.025em; }
+    .artist { margin:5px 0 14px; color:var(--muted); }
+    audio { width:100%; height:42px; accent-color:var(--mint); }
+    .lyrics { margin-top:18px; padding:16px; border:1px solid var(--line); border-radius:17px; background:rgba(0,0,0,.18); }
+    .lyrics-head { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+    .lyrics-state { color:var(--muted); font-size:11px; font-weight:400; }
+    .lyrics-lines { max-height:260px; overflow:auto; margin-top:11px; padding:55px 3px; scroll-behavior:smooth; scrollbar-width:thin; scrollbar-color:rgba(255,255,255,.22) transparent; }
+    .lyric-line { margin:13px 0; color:rgba(230,239,241,.48); font-size:18px; line-height:1.4; font-weight:650; transition:color .2s,transform .2s; }
+    .lyric-line.active { color:var(--text); transform:scale(1.015); transform-origin:left center; }
+    .empty { padding:35px 16px; text-align:center; color:var(--muted); }
+    .empty strong { display:block; color:var(--text); font-size:17px; margin-bottom:5px; }
+    footer { padding:20px 0 32px; color:#777b89; text-align:center; font-size:12px; }
+    @media(max-width:760px) { .layout { grid-template-columns:1fr; } .player { position:static; grid-row:1; } header { height:68px; } main { padding-top:28px; } .cover { width:min(75vw,330px); } }
+  </style>
+</head>
+<body>
+  <header class="wrap">
+    <a class="brand" href="index.html"><img src="assets/aura-tune-icon.png" alt=""><span>Aura Tune</span></a>
+    <a class="back" href="index.html">Back to Aura Tune</a>
+  </header>
+  <main class="wrap">
+    <div class="eyebrow">Shared with everyone</div>
+    <h1>Public music library</h1>
+    <p class="sub">Listen to songs people have chosen to share, with their artwork and synced lyrics.</p>
+    <div class="layout">
+      <section class="panel list" aria-label="Shared songs">
+        <div class="list-head"><h2>Recently shared</h2><span id="count" class="count"></span></div>
+        <div id="tracks" class="tracks"></div>
+        <button id="more" class="more" hidden>Load more</button>
+      </section>
+      <section class="panel player" aria-label="Now playing">
+        <div id="player-empty" class="empty"><strong>Choose a song</strong>Shared tracks will play here.</div>
+        <div id="player-content" hidden>
+          <img id="cover" class="cover" alt="Song cover">
+          <h2 id="title"></h2>
+          <p id="artist" class="artist"></p>
+          <audio id="audio" controls preload="metadata"></audio>
+          <div class="lyrics">
+            <div class="lyrics-head"><h2>Synced lyrics</h2><span id="lyrics-state" class="lyrics-state"></span></div>
+            <div id="lyrics-lines" class="lyrics-lines" aria-live="polite"></div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+  <footer class="wrap">Only songs deliberately published from Aura Tune appear here.</footer>
+  <script>
+    (() => {
+      const params = new URLSearchParams(location.search);
+      const projectId = params.get('projectId') || '';
+      const apiKey = params.get('apiKey') || '';
+      const requestedSong = params.get('song') || '';
+      const $ = (id) => document.getElementById(id);
+      const state = { pageToken: '', selectedId: '', lyricRows: [], activeLine: -1, loading: false };
+      const tracksNode = $('tracks');
+
+      function firestoreRoot() {
+        return `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(projectId)}/databases/(default)/documents`;
+      }
+
+      function field(fields, name, fallback = '') {
+        const item = fields?.[name];
+        if (!item) return fallback;
+        if ('stringValue' in item) return item.stringValue || fallback;
+        if ('integerValue' in item) return Number(item.integerValue) || 0;
+        if ('timestampValue' in item) return item.timestampValue;
+        return fallback;
+      }
+
+      function duration(seconds) {
+        const n = Number(seconds);
+        if (!Number.isFinite(n) || n <= 0) return '';
+        return `${Math.floor(n / 60)}:${String(Math.floor(n % 60)).padStart(2, '0')}`;
+      }
+
+      function dataFromDocument(doc) {
+        return { id: doc.name.split('/').pop(), ...Object.fromEntries(['title','artists','album','audioUrl','coverUrl','lyricsText','ownerUid','publishedAt','durationSeconds'].map(key => [key, field(doc.fields, key)])) };
+      }
+
+      function showError(title, detail) {
+        tracksNode.replaceChildren();
+        const empty = document.createElement('div'); empty.className = 'empty';
+        const strong = document.createElement('strong'); strong.textContent = title;
+        const text = document.createElement('span'); text.textContent = detail;
+        empty.append(strong, text); tracksNode.append(empty);
+      }
+
+      function renderTrack(song) {
+        const button = document.createElement('button');
+        button.className = 'track'; button.type = 'button'; button.dataset.songId = song.id;
+        const cover = song.coverUrl ? document.createElement('img') : document.createElement('span');
+        if (song.coverUrl) { cover.src = song.coverUrl; cover.alt = ''; cover.loading = 'lazy'; cover.referrerPolicy = 'no-referrer'; }
+        else { cover.className = 'placeholder'; cover.textContent = '♫'; }
+        const copy = document.createElement('span'); copy.className = 'track-copy';
+        const title = document.createElement('span'); title.className = 'track-title'; title.textContent = song.title || 'Untitled song';
+        const artist = document.createElement('span'); artist.className = 'track-artist'; artist.textContent = [song.artists, song.album].filter(Boolean).join(' · ') || 'Shared from Aura Tune';
+        copy.append(title, artist);
+        const time = document.createElement('span'); time.className = 'track-time'; time.textContent = duration(song.durationSeconds);
+        button.append(cover, copy, time);
+        button.setAttribute('aria-current', String(song.id === state.selectedId));
+        button.addEventListener('click', () => selectSong(song, true));
+        tracksNode.append(button);
+      }
+
+      function parseLyrics(text) {
+        const rows = [];
+        for (const sourceLine of (text || '').split(/\r?\n/)) {
+          const stamps = [...sourceLine.matchAll(/\[(\d{1,2}):(\d{2})(?:[.:](\d{1,3}))?\]/g)];
+          const words = sourceLine.replace(/\[[^\]]*\]/g, '').trim();
+          if (!words || !stamps.length) continue;
+          for (const stamp of stamps) {
+            const fraction = stamp[3] ? Number(`0.${stamp[3]}`) : 0;
+            rows.push({ time: Number(stamp[1]) * 60 + Number(stamp[2]) + fraction, words });
+          }
+        }
+        return rows.sort((a, b) => a.time - b.time);
+      }
+
+      function renderLyrics(text) {
+        const target = $('lyrics-lines'); target.replaceChildren();
+        state.lyricRows = parseLyrics(text); state.activeLine = -1;
+        $('lyrics-state').textContent = state.lyricRows.length ? 'Auto-synced' : 'No synced lyrics';
+        if (!state.lyricRows.length) {
+          const message = document.createElement('p'); message.className = 'lyric-line'; message.textContent = 'Timestamped lyrics have not been added for this song.'; target.append(message); return;
+        }
+        state.lyricRows.forEach((row, index) => {
+          const line = document.createElement('p'); line.className = 'lyric-line'; line.textContent = row.words; line.dataset.index = String(index); target.append(line);
+        });
+        syncLyrics();
+      }
+
+      function syncLyrics() {
+        const time = $('audio').currentTime || 0;
+        let low = 0, high = state.lyricRows.length - 1, active = -1;
+        while (low <= high) { const mid = (low + high) >> 1; if (state.lyricRows[mid].time <= time) { active = mid; low = mid + 1; } else high = mid - 1; }
+        if (active === state.activeLine) return;
+        state.activeLine = active;
+        const lines = $('lyrics-lines').children;
+        [...lines].forEach((line, index) => line.classList.toggle('active', index === active));
+        if (active >= 0) lines[active]?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      }
+
+      function selectSong(song, updateUrl) {
+        if (!song?.audioUrl) return;
+        state.selectedId = song.id;
+        $('player-empty').hidden = true; $('player-content').hidden = false;
+        $('title').textContent = song.title || 'Untitled song';
+        $('artist').textContent = [song.artists, song.album].filter(Boolean).join(' · ') || 'Shared from Aura Tune';
+        $('cover').hidden = !song.coverUrl; if (song.coverUrl) $('cover').src = song.coverUrl;
+        const audio = $('audio'); audio.pause(); audio.src = song.audioUrl; audio.load();
+        renderLyrics(song.lyricsText);
+        document.querySelectorAll('.track').forEach(node => node.setAttribute('aria-current', String(node.dataset.songId === song.id)));
+        if (updateUrl) { params.set('song', song.id); history.replaceState(null, '', `${location.pathname}?${params.toString()}`); }
+        if (updateUrl) audio.play().catch(() => {});
+      }
+
+      async function readJson(url) {
+        const response = await fetch(url);
+        const body = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(body.error?.message || `Request failed (${response.status})`);
+        return body;
+      }
+
+      async function loadMore() {
+        if (state.loading || !projectId || !apiKey) return;
+        state.loading = true;
+        $('more').textContent = 'Loading…'; $('more').disabled = true;
+        try {
+          const token = state.pageToken ? `&pageToken=${encodeURIComponent(state.pageToken)}` : '';
+          const payload = await readJson(`${firestoreRoot()}/publicSongs?pageSize=50&key=${encodeURIComponent(apiKey)}${token}`);
+          const songs = (payload.documents || []).map(dataFromDocument).sort((a, b) => String(b.publishedAt).localeCompare(String(a.publishedAt)));
+          songs.forEach(renderTrack);
+          state.pageToken = payload.nextPageToken || '';
+          $('count').textContent = `${tracksNode.querySelectorAll('.track').length} shared`;
+          $('more').hidden = !state.pageToken;
+          if (!songs.length && tracksNode.children.length === 0) showError('No songs shared yet', 'When someone publishes a track, it will appear here.');
+          if (requestedSong && !state.selectedId) {
+            const match = songs.find(song => song.id === requestedSong);
+            if (match) selectSong(match, false);
+          }
+        } catch (error) {
+          showError('Could not load the public library', error.message || 'Check the Firebase project settings and public read rules.');
+        } finally {
+          state.loading = false; $('more').textContent = 'Load more'; $('more').disabled = false;
+        }
+      }
+
+      $('more').addEventListener('click', loadMore);
+      $('audio').addEventListener('timeupdate', syncLyrics);
+      if (!projectId || !apiKey) showError('Public library is not configured', 'Open a song link shared from Aura Tune to connect this library.');
+      else if (requestedSong) {
+        const url = `${firestoreRoot()}/publicSongs/${encodeURIComponent(requestedSong)}?key=${encodeURIComponent(apiKey)}`;
+        readJson(url).then(doc => { const song = dataFromDocument(doc); selectSong(song, false); return loadMore(); })
+          .catch(() => loadMore());
+      } else loadMore();
+    })();
+  </script>
+</body>
+</html>
